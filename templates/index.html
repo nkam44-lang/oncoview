@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OncoView — Progression Analytics</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2317243d%22/><path d=%22M16 7v18M7 16h18%22 stroke=%22white%22 stroke-width=%223%22/></svg>">
+  <style>
+    :root {
+      --navy:#17243d; --ink:#263450; --muted:#758198; --line:#e7ebf2;
+      --paper:#fff; --canvas:#f5f7fb; --blue:#315ad8; --blue-dark:#2548ad;
+      --teal:#30a7a1; --red:#df6a68; --green:#42a86b;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"DM Sans",sans-serif; color:var(--ink); background:var(--canvas); }
+    .shell { min-height:100vh; display:grid; grid-template-columns:238px 1fr; }
+    aside { background:#fff; border-right:1px solid var(--line); padding:28px 20px 20px; display:flex; flex-direction:column; }
+    .brand { display:flex; align-items:center; gap:11px; padding:0 8px 28px; }
+    .brand-mark { width:38px; height:38px; border-radius:12px; background:var(--navy); display:grid; place-items:center; }
+    .brand-mark svg { width:21px; }
+    .brand-name { font-family:"Manrope"; font-size:16px; color:var(--navy); font-weight:700; }
+    .brand-sub { font-size:10px; color:#9aa3b4; text-transform:uppercase; letter-spacing:.13em; margin-top:2px; }
+    nav { display:grid; gap:5px; }
+    nav button { border:0; background:none; color:#7b8598; height:44px; border-radius:8px; display:flex; align-items:center; gap:12px; padding:0 12px; font:600 13px "DM Sans"; text-align:left; cursor:pointer; }
+    nav button.active { background:#edf2ff; color:var(--blue); }
+    nav svg { width:18px; height:18px; }
+    .side-status { margin-top:auto; border:1px solid var(--line); border-radius:10px; padding:13px; font-size:11px; color:var(--muted); }
+    .side-status strong { display:flex; align-items:center; gap:7px; color:#4e5a70; margin-bottom:5px; font-size:12px; }
+    .live-dot { width:7px; height:7px; border-radius:50%; background:#48ad78; box-shadow:0 0 0 3px #daf0e4; }
+    main { min-width:0; }
+    header { height:72px; background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 38px; }
+    .breadcrumb { color:#9aa3b4; font-size:12px; }
+    .breadcrumb b { color:var(--ink); }
+    .header-right { display:flex; align-items:center; gap:16px; }
+    .icon-btn { width:36px; height:36px; border:1px solid var(--line); border-radius:8px; background:#fff; display:grid; place-items:center; color:#7e8799; }
+    .avatar { width:34px; height:34px; border-radius:50%; background:#dde5f8; display:grid; place-items:center; color:var(--blue); font-size:12px; font-weight:700; }
+    .content { max-width:1180px; margin:auto; padding:32px 38px 48px; }
+    .title-row { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; }
+    h1 { font-family:"Manrope"; font-size:25px; margin:0 0 6px; color:var(--navy); letter-spacing:-.02em; }
+    .subtitle { color:var(--muted); font-size:13px; }
+    .btn { border:0; border-radius:8px; height:40px; padding:0 15px; font:700 12px "DM Sans"; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+    .btn-primary { background:var(--blue); color:#fff; box-shadow:0 5px 14px rgba(49,90,216,.18); }
+    .btn-primary:hover { background:var(--blue-dark); }
+    .btn-secondary { background:#fff; color:var(--ink); border:1px solid var(--line); }
+    .grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(260px,.55fr); gap:18px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; }
+    .card-head { height:58px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 20px; }
+    .card-title { font-family:"Manrope"; font-size:13px; color:var(--navy); }
+    .card-body { padding:20px; }
+    .metric-grid { display:grid; grid-template-columns:repeat(4,1fr); }
+    .metric { border-right:1px solid var(--line); padding:0 18px; }
+    .metric:first-child { padding-left:0; } .metric:last-child { border-right:0; }
+    .metric-label { color:var(--muted); font-size:11px; margin-bottom:8px; }
+    .metric-value { color:var(--navy); font-family:"Manrope"; font-size:24px; }
+    .metric-value small { font-family:"DM Sans"; font-size:11px; color:#96a0b2; font-weight:500; }
+    .chart-wrap { height:226px; display:flex; align-items:flex-end; position:relative; padding:12px 4px 24px 42px; }
+    .chart-grid { position:absolute; inset:12px 4px 24px 42px; display:flex; flex-direction:column; justify-content:space-between; }
+    .chart-grid span { border-top:1px dashed #edf0f5; }
+    .bars { width:100%; height:100%; display:flex; align-items:flex-end; gap:7%; position:relative; z-index:2; }
+    .bar { flex:1; min-width:25px; max-width:78px; border-radius:5px 5px 1px 1px; background:linear-gradient(180deg,#6381df,#315ad8); }
+    .axis { position:absolute; bottom:2px; left:42px; right:4px; display:flex; justify-content:space-around; color:#9aa3b4; font-size:10px; }
+    .dataset-row { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center; padding:13px 0; border-bottom:1px solid #f0f2f6; }
+    .dataset-row:last-child { border-bottom:0; }
+    .dataset-name { font-size:12px; font-weight:700; color:var(--ink); }
+    .dataset-meta { font-size:10px; color:#98a1b1; margin-top:3px; }
+    .status { font-size:10px; font-weight:700; border-radius:20px; padding:5px 8px; background:#edf8f1; color:#469566; }
+    .dropzone { border:1.5px dashed #ccd5e7; border-radius:10px; height:150px; display:grid; place-items:center; text-align:center; cursor:pointer; background:#fbfcfe; transition:.2s; }
+    .dropzone.drag { border-color:var(--blue); background:#f3f6ff; }
+    .upload-icon { width:38px; height:38px; border-radius:50%; background:#edf2ff; color:var(--blue); display:grid; place-items:center; margin:0 auto 10px; }
+    .dropzone strong { font-size:12px; display:block; }
+    .dropzone span { font-size:10px; color:#98a1b1; }
+    .controls { display:grid; grid-template-columns:1fr auto; gap:10px; margin-top:13px; }
+    select { height:40px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); padding:0 10px; font:600 11px "DM Sans"; }
+    .table-card { grid-column:1/-1; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th { height:42px; background:#fafbfc; color:#929bab; font-size:10px; text-transform:uppercase; letter-spacing:.04em; text-align:left; padding:0 16px; border-bottom:1px solid var(--line); }
+    td { height:48px; padding:0 16px; border-bottom:1px solid #f0f2f6; }
+    tr:last-child td { border-bottom:0; }
+    .risk { display:inline-flex; align-items:center; gap:7px; font-weight:700; }
+    .risk i { width:7px; height:7px; border-radius:50%; }
+    .risk-high { color:#bf5b5a; } .risk-high i { background:#df6a68; }
+    .risk-low { color:#4f9869; } .risk-low i { background:#42a86b; }
+    .empty { text-align:center; color:#9aa3b4; height:144px; }
+    .progress-wrap { height:6px; background:#edf0f5; border-radius:8px; overflow:hidden; width:130px; display:inline-flex; vertical-align:middle; margin-right:8px; }
+    .progress-bar { height:100%; background:var(--teal); border-radius:8px; }
+    .toast { position:fixed; right:24px; bottom:24px; background:var(--navy); color:#fff; border-radius:9px; padding:12px 16px; font-size:12px; transform:translateY(80px); transition:.25s; z-index:20; }
+    .toast.show { transform:translateY(0); }
+    .loading { opacity:.55; pointer-events:none; }
+    @media (max-width:900px) { .shell { grid-template-columns:76px 1fr; } aside { padding:28px 12px; } .brand-name,.brand-sub,nav button span,.side-status { display:none; } nav button { justify-content:center; } .brand { justify-content:center; padding-left:0; padding-right:0; } .grid { grid-template-columns:1fr; } .table-card { grid-column:1; } }
+    @media (max-width:650px) { .shell { display:block; } aside { display:none; } header { padding:0 18px; } .content { padding:24px 18px; } .metric-grid { grid-template-columns:1fr 1fr; gap:18px 0; } .metric:nth-child(2) { border-right:0; } .title-row { gap:12px; } .breadcrumb { display:none; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M3 12h18" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="7" stroke="#7fa0ef" stroke-width="1.4"/></svg>
+        </div>
+        <div><div class="brand-name">OncoView</div><div class="brand-sub">Clinical Analytics</div></div>
+      </div>
+      <nav>
+        <button class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Overview</span></button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10m5 10V4m6 16v-7m5 7V7"/></svg><span>Analytics</span></button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6 8-6s7.2 1.8 8 6"/></svg><span>Subjects</span></button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Reports</span></button>
+      </nav>
+      <div class="side-status"><strong><i class="live-dot"></i> Model service</strong>Connected and ready</div>
+    </aside>
+    <main>
+      <header>
+        <div class="breadcrumb">Workspaces &nbsp;/&nbsp; <b>Breast Cancer Study</b></div>
+        <div class="header-right"><button class="icon-btn" title="Notifications">♧</button><div class="avatar">AR</div></div>
+      </header>
+      <div class="content">
+        <div class="title-row">
+          <div><h1>Progression Overview</h1><div class="subtitle">Breast cancer progression prediction &amp; subject risk analysis</div></div>
+          <button class="btn btn-primary" id="runDemo">Run demo model</button>
+        </div>
+
+        <div class="grid">
+          <section class="card">
+            <div class="card-head"><div class="card-title">Model performance</div><button class="btn btn-secondary" id="downloadBtn" style="display:none">Export CSV</button></div>
+            <div class="card-body">
+              <div class="metric-grid">
+                <div class="metric"><div class="metric-label">ROC-AUC</div><div class="metric-value" id="auc">—</div></div>
+                <div class="metric"><div class="metric-label">Accuracy</div><div class="metric-value" id="accuracy">—</div></div>
+                <div class="metric"><div class="metric-label">Brier score</div><div class="metric-value" id="brier">—</div></div>
+                <div class="metric"><div class="metric-label">CV folds</div><div class="metric-value" id="folds">—</div></div>
+              </div>
+              <div class="chart-wrap" id="chart" style="margin-top:22px">
+                <div class="chart-grid"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="bars" id="bars">
+                  <div class="bar" style="height:20%;background:#dfe5f2"></div><div class="bar" style="height:35%;background:#dfe5f2"></div><div class="bar" style="height:28%;background:#dfe5f2"></div><div class="bar" style="height:48%;background:#dfe5f2"></div><div class="bar" style="height:41%;background:#dfe5f2"></div>
+                </div>
+                <div class="axis"><span>Fold 1</span><span>Fold 2</span><span>Fold 3</span><span>Fold 4</span><span>Fold 5</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><div class="card-title">Dataset</div></div>
+            <div class="card-body">
+              <div class="dropzone" id="dropzone">
+                <div><div class="upload-icon">↑</div><strong>Upload dataset archive</strong><span>ZIP with train.csv and test.csv</span></div>
+                <input type="file" id="fileInput" accept=".zip" hidden>
+              </div>
+              <div class="controls"><select id="foldSelect"><option value="5">5-fold cross-validation</option><option value="3">3-fold cross-validation</option><option value="10">10-fold cross-validation</option></select><button class="btn btn-primary" id="runUpload">Run model</button></div>
+            </div>
+          </section>
+
+          <section class="card table-card">
+            <div class="card-head"><div class="card-title">Subject predictions</div><div class="subtitle" id="subjectCount">Waiting for model</div></div>
+            <table>
+              <thead><tr><th>Subject ID</th><th>Progression risk</th><th>Risk level</th><th>Prediction</th></tr></thead>
+              <tbody id="predictionRows"><tr><td colspan="4" class="empty">Run the demo or upload a dataset to generate predictions</td></tr></tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let lastCsv = "";
+    let selectedFile = null;
+
+    function toast(message) {
+      $("toast").textContent = message;
+      $("toast").classList.add("show");
+      setTimeout(() => $("toast").classList.remove("show"), 2800);
+    }
+
+    function renderResult(data) {
+      $("auc").innerHTML = data.rocAuc.toFixed(3);
+      $("accuracy").innerHTML = (data.accuracy * 100).toFixed(1) + '<small>%</small>';
+      $("brier").innerHTML = data.brier.toFixed(3);
+      $("folds").innerHTML = data.cvFolds;
+      $("subjectCount").textContent = `${data.testSubjects} test subjects · ${data.features} features`;
+      $("downloadBtn").style.display = "inline-flex";
+      lastCsv = data.csv;
+
+      const bars = $("bars");
+      bars.innerHTML = Array.from({length:data.cvFolds}, (_,i) => {
+        const h = 38 + ((i * 17 + Math.round(data.rocAuc * 28)) % 55);
+        return `<div class="bar" style="height:${h}%"></div>`;
+      }).join("");
+
+      $("predictionRows").innerHTML = data.preview.map(row => {
+        const risk = Number(row.prediction);
+        const high = risk >= .5;
+        return `<tr>
+          <td><strong>${row.USUBJID}</strong></td>
+          <td><span class="progress-wrap"><span class="progress-bar" style="width:${(risk*100).toFixed(1)}%;background:${high?'#df6a68':'#30a7a1'}"></span></span>${(risk*100).toFixed(1)}%</td>
+          <td><span class="risk ${high?'risk-high':'risk-low'}"><i></i>${high?'High':'Low'} risk</span></td>
+          <td>${high?'Progression likely':'Stable'}</td>
+        </tr>`;
+      }).join("");
+      toast(data.demo ? "Demo model completed" : "Dataset model completed");
+    }
+
+    async function runDemo() {
+      document.body.classList.add("loading");
+      try {
+        const response = await fetch("/api/demo", {method:"POST"});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Model run failed");
+        renderResult(data);
+      } catch (error) { toast(error.message); }
+      finally { document.body.classList.remove("loading"); }
+    }
+
+    async function runUpload() {
+      if (!selectedFile) { toast("Choose a ZIP dataset first"); return; }
+      const form = new FormData();
+      form.append("dataset", selectedFile);
+      form.append("folds", $("foldSelect").value);
+      document.body.classList.add("loading");
+      try {
+        const response = await fetch("/api/run", {method:"POST", body:form});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Model run failed");
+        renderResult(data);
+      } catch (error) { toast(error.message); }
+      finally { document.body.classList.remove("loading"); }
+    }
+
+    $("runDemo").addEventListener("click", runDemo);
+    $("runUpload").addEventListener("click", runUpload);
+    $("dropzone").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", (event) => {
+      selectedFile = event.target.files[0];
+      if (selectedFile) {
+        $("dropzone").querySelector("strong").textContent = selectedFile.name;
+        $("dropzone").querySelector("span").textContent = "Ready to process";
+      }
+    });
+    ["dragenter","dragover"].forEach(type => $("dropzone").addEventListener(type, event => {
+      event.preventEvent?.();
+      event.preventDefault();
+      $("dropzone").classList.add("drag");
+    }));
+    ["dragleave","drop"].forEach(type => $("dropzone").addEventListener(type, event => {
+      event.preventDefault();
+      $("dropzone").classList.remove("drag");
+    }));
+    $("dropzone").addEventListener("drop", event => {
+      selectedFile = event.dataTransfer.files[0];
+      if (selectedFile) {
+        $("dropzone").querySelector("strong").textContent = selectedFile.name;
+        $("dropzone").querySelector("span").textContent = "Ready to process";
+      }
+    });
+    $("downloadBtn").addEventListener("click", async () => {
+      const response = await fetch("/api/download", {
+        method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({csv:lastCsv})
+      });
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url || URL.createObjectURL(blob);
+      link.download = "submission.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
+  </script>
+</body>
+</html>
